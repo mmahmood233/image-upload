@@ -104,4 +104,3 @@ func InsertPostLike(db *sql.DB, postLike *PostLike) error {
 
 	return nil
 }
-

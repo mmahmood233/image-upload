@@ -1,20 +1,19 @@
 package forum
 
 import (
+	"database/sql"
+	"html/template"
 	"net/http"
 	"strings"
-    "log"
-    "html/template"
-    "database/sql"
 )
 
 func HandleReg(w http.ResponseWriter, r *http.Request, db *sql.DB) {
-    var errorMessage string
+	var errorMessage string
 
-    if r.Method == http.MethodPost {
-        email := r.FormValue("email")
-        username := r.FormValue("username")
-        password := r.FormValue("password")
+	if r.Method == http.MethodPost {
+		email := r.FormValue("email")
+		username := r.FormValue("username")
+		password := r.FormValue("password")
 
 		//Check for Non-ASCII characters in username
 		eng := Ascii(username)
@@ -37,58 +36,57 @@ func HandleReg(w http.ResponseWriter, r *http.Request, db *sql.DB) {
 			return
 		}
 
-        if strings.Contains(email, " ") {
-            errorMessage = "Email cannot contain spaces"
-        } else if strings.Contains(username, " ") {
-            errorMessage = "Username cannot contain spaces"
-        } else if strings.Contains(password, " ") {
-            errorMessage = "Password cannot contain spaces"
-        } else if !strings.Contains(email, ".") {
-            errorMessage = "Invalid email format"			
+		if strings.Contains(email, " ") {
+			errorMessage = "Email cannot contain spaces"
+		} else if strings.Contains(username, " ") {
+			errorMessage = "Username cannot contain spaces"
+		} else if strings.Contains(password, " ") {
+			errorMessage = "Password cannot contain spaces"
+		} else if !strings.Contains(email, ".") {
+			errorMessage = "Invalid email format"
 		}
 
-        if errorMessage == "" {
-            log.Printf("Received form data: email=%s, username=%s, password=%s\n", email, username, password)
+		if errorMessage == "" {
 
-			
-            // Populate the User struct with form data
-            user := &User{
-                Email:    email,
-                Username: username,
-                Password: password,
-            }
+			// Populate the User struct with form data
+			user := &User{
+				Email:    email,
+				Username: username,
+				Password: password,
+			}
 
-            // Insert the new user into the database
-            err := InsertUser(db, user)
-            if err != nil {
-                if err.Error() == "user with this email already exists" {
-                    errorMessage = "This email is already taken!"
-                } else {
-                    errorMessage = "This username is already taken!"
-                }
-            } else {
-                http.Redirect(w, r, "/doLogin", http.StatusSeeOther)
-            }
-        }
-    } 
+			// Insert the new user into the database
+			err := InsertUser(db, user)
+			if err != nil {
+				if err.Error() == "user with this email already exists" {
+					errorMessage = "This email is already taken!"
+				} else {
+					errorMessage = "This username is already taken!"
+				}
+			} else {
+				http.Redirect(w, r, "/doLogin", http.StatusSeeOther)
+				return
+			}
+		}
+	}
 
-    // Parse the HTML template file
-    tmpl, err := template.ParseFiles("temp/regPage.html")
-    if err != nil {
-        HandleError(w, &Error{Err: 500, ErrStr: "Error 500 found"})
-        return
-    }
+	// Parse the HTML template file
+	tmpl, err := template.ParseFiles("temp/regPage.html")
+	if err != nil {
+		HandleError(w, &Error{Err: 500, ErrStr: "Error 500 found"})
+		return
+	}
 
-    data := struct {
-        ErrorMessage   string
-    }{
-        ErrorMessage:   errorMessage,
-    }
+	data := struct {
+		ErrorMessage string
+	}{
+		ErrorMessage: errorMessage,
+	}
 
-    // Render the template with the data
-    tmpl.Execute(w, data)
+	// Render the template with the data
+	tmpl.Execute(w, data)
 
-    if r.Method != http.MethodPost {
-        http.Error(w, "Method not allowed", http.StatusMethodNotAllowed)
-    }
+	if r.Method != http.MethodPost {
+		http.Error(w, "Method not allowed", http.StatusMethodNotAllowed)
+	}
 }

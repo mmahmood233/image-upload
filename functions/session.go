@@ -1,69 +1,77 @@
 package forum
 
 import (
-	"golang.org/x/crypto/bcrypt"
-	"fmt"
+	"crypto/rand"
+	"database/sql"
 	"encoding/base64"
+	"errors"
+	"golang.org/x/crypto/bcrypt"
+	"log"
 	"net/http"
 	"time"
-	"log"
-	"errors"
-	"database/sql"
 )
 
+// GetSessionID returns a random, unguessable session token.
 func GetSessionID() string {
-    timestamp := time.Now().UnixNano()
-    data := []byte(fmt.Sprintf("%d", timestamp))
-    hashedBytes, err := bcrypt.GenerateFromPassword(data, bcrypt.DefaultCost)
-    if err != nil {
-        return ""
-    }
-    return base64.URLEncoding.EncodeToString(hashedBytes)
+	token := make([]byte, 32)
+	if _, err := rand.Read(token); err != nil {
+		return ""
+	}
+	return base64.URLEncoding.EncodeToString(token)
+}
+
+// HashPassword hashes a password for storage.
+func HashPassword(password string) (string, error) {
+	hash, err := bcrypt.GenerateFromPassword([]byte(password), bcrypt.DefaultCost)
+	return string(hash), err
+}
+
+// CheckPassword reports whether password matches the stored hash.
+func CheckPassword(hash, password string) bool {
+	return bcrypt.CompareHashAndPassword([]byte(hash), []byte(password)) == nil
 }
 
 var sessionData = make(map[string]*Session)
 
 func CreateSession(w http.ResponseWriter, userID int, db *sql.DB) string {
-    // Delete any existing sessions for this user
-    err := DeleteExistingSessionsForUser(userID, db)
-    if err != nil {
-        log.Printf("Error deleting existing sessions: %v", err)
-        // You may want to handle this error more gracefully
-    }
+	// Delete any existing sessions for this user
+	err := DeleteExistingSessionsForUser(userID, db)
+	if err != nil {
+		log.Printf("Error deleting existing sessions: %v", err)
+		// You may want to handle this error more gracefully
+	}
 
-    sessionID := GetSessionID()
-    sessionObj := &Session{
-        SessionID: sessionID,
-        UserID:    userID,
-        ExpiresAt: time.Now().Add(24 * time.Hour),
-    }
-    sessionData[sessionID] = sessionObj
+	sessionID := GetSessionID()
+	sessionObj := &Session{
+		SessionID: sessionID,
+		UserID:    userID,
+		ExpiresAt: time.Now().Add(24 * time.Hour),
+	}
+	sessionData[sessionID] = sessionObj
 
-    cookie := http.Cookie{
-        Name:     "session_id",
-        Value:    sessionID,
-        Path:     "/",
-        HttpOnly: true,
-    }
+	cookie := http.Cookie{
+		Name:     "session_id",
+		Value:    sessionID,
+		Path:     "/",
+		HttpOnly: true,
+	}
 
-    http.SetCookie(w, &cookie)
+	http.SetCookie(w, &cookie)
 
-    // Insert the new session data into the database
-    _, err = db.Exec("INSERT INTO sessions (session_id, user_id, expires_at) VALUES (?, ?, ?)", sessionID, userID, sessionObj.ExpiresAt)
-    if err != nil {
-        log.Printf("Error inserting session data: %v", err)
-        // You may want to handle this error more gracefully
-    }	
+	// Insert the new session data into the database
+	_, err = db.Exec("INSERT INTO sessions (session_id, user_id, expires_at) VALUES (?, ?, ?)", sessionID, userID, sessionObj.ExpiresAt)
+	if err != nil {
+		log.Printf("Error inserting session data: %v", err)
+		// You may want to handle this error more gracefully
+	}
 
-    return sessionID
+	return sessionID
 }
-
 
 func DeleteExistingSessionsForUser(userID int, db *sql.DB) error {
-    _, err := db.Exec("DELETE FROM sessions WHERE user_id = ?", userID)
-    return err
+	_, err := db.Exec("DELETE FROM sessions WHERE user_id = ?", userID)
+	return err
 }
-
 
 func GetSession(r *http.Request, db *sql.DB) (*Session, error) {
 	cookie, err := r.Cookie("session_id")

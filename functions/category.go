@@ -1,44 +1,44 @@
 package forum
 
 import (
-    "database/sql"
-    "net/http"
+	"database/sql"
+	"net/http"
 )
 
 // var database *sql.DB
 
 func ChooseCategory(w http.ResponseWriter, r *http.Request, db *sql.DB) {
-    posts, err := GetPosts(db)
-    if err != nil {
-        http.Error(w, err.Error(), http.StatusInternalServerError)
-        return
-    }
+	posts, err := GetPosts(db)
+	if err != nil {
+		http.Error(w, err.Error(), http.StatusInternalServerError)
+		return
+	}
 
-    if len(posts) == 0 {
-        http.Error(w, "No posts found", http.StatusBadRequest)
-        return
-    }
+	if len(posts) == 0 {
+		http.Error(w, "No posts found", http.StatusBadRequest)
+		return
+	}
 
-    choosenCats := r.Form["catCont[]"]
-    if len(choosenCats) == 0 {
-        http.Error(w, "No categories selected", http.StatusBadRequest)
-        return
-    }
+	choosenCats := r.Form["catCont[]"]
+	if len(choosenCats) == 0 {
+		http.Error(w, "No categories selected", http.StatusBadRequest)
+		return
+	}
 
-    for _, choosenCat := range choosenCats {
-        category := &Category{
-            CatName: choosenCat,
-            PostID:  posts[0].Post.PostID,
-        }
-        err = InsertCategory(category, db)
-        if err != nil {
-            http.Error(w, err.Error(), http.StatusInternalServerError)
-            return
-        }
-    }
+	for _, choosenCat := range choosenCats {
+		category := &Category{
+			CatName: choosenCat,
+			PostID:  posts[0].Post.PostID,
+		}
+		err = InsertCategory(category, db)
+		if err != nil {
+			http.Error(w, err.Error(), http.StatusInternalServerError)
+			return
+		}
+	}
 
-    // Redirect or respond with success message
-    http.Redirect(w, r, "/main", http.StatusSeeOther)
+	// Redirect or respond with success message
+	http.Redirect(w, r, "/main", http.StatusSeeOther)
 }
 
 func InsertCategory(cat *Category, db *sql.DB) error {

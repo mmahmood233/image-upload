@@ -1,9 +1,9 @@
 package forum
 
 import (
+	"database/sql"
 	"encoding/json"
 	"net/http"
-	"database/sql"
 )
 
 type Feedback struct {
@@ -69,15 +69,15 @@ func FeedbackHandler(w http.ResponseWriter, r *http.Request, db *sql.DB) {
 					CommentID: feedback.ID,
 					IsDislike: true,
 				}
-			
+
 				err = InsertCommentDislike(db, commentDisLike)
 				if err != nil {
 					http.Error(w, err.Error(), http.StatusInternalServerError)
 					return
-				
+
+				}
 			}
-		}	
-	}
+		}
 
 		w.Header().Set("Content-Type", "application/json")
 		json.NewEncoder(w).Encode(map[string]string{"status": "success"})

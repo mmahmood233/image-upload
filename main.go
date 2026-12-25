@@ -11,7 +11,6 @@ import (
 	_ "github.com/mattn/go-sqlite3"
 
 	forum "forum/functions"
-
 )
 
 var database *sql.DB
@@ -27,9 +26,7 @@ func main() {
 	http.Handle("/home.css", http.FileServer(http.Dir("temp")))
 	http.Handle("/error.css", http.FileServer(http.Dir("temp")))
 
-
 	http.HandleFunc("/upload-image", forum.UploadImageHandler)
-
 
 	// Handle dynamic requests
 	http.HandleFunc("/WebServer", forum.WebServer)
@@ -43,8 +40,8 @@ func main() {
 		forum.HandleReg(w, r, database)
 	})
 	http.HandleFunc("/doLogin", func(w http.ResponseWriter, r *http.Request) {
-			forum.HandleLog(w, r, database)
-		})
+		forum.HandleLog(w, r, database)
+	})
 
 	http.HandleFunc("/doLogout", func(w http.ResponseWriter, r *http.Request) {
 		forum.Logout(w, r, database)
@@ -71,7 +68,6 @@ func main() {
 	http.HandleFunc("/dislike-comment", func(w http.ResponseWriter, r *http.Request) {
 		forum.HandleDislikeComment(w, r, database)
 	})
-	
 
 	var err error
 	database, err = sql.Open("sqlite3", "./temp/forum.db")
@@ -87,12 +83,12 @@ func main() {
 	}
 
 	// Open or create the log file in append mode
-    logFile, err := os.Create("log.txt")
-    if err != nil {
-        log.Fatal("Error opening log file:", err)
-    }
-    defer logFile.Close()
-    log.SetOutput(logFile)
+	logFile, err := os.Create("log.txt")
+	if err != nil {
+		log.Fatal("Error opening log file:", err)
+	}
+	defer logFile.Close()
+	log.SetOutput(logFile)
 
 	// Start the web server
 	log.Println("Starting server on :8800")
@@ -101,9 +97,8 @@ func main() {
 	if err != nil {
 		log.Fatalf("Failed to start server: %v", err)
 	}
-	
-}
 
+}
 
 //if cat not one of the one their show error
 //if method not the method show error ex change post to get

@@ -9,20 +9,25 @@ import (
 func InsertUser(db *sql.DB, user *User) error {
 	// Check if the user already exists
 	existingUser, err := ValByEmailOrUsername(db, user.Email)
-    if err != nil {
-        return err
-    }
-    if existingUser != nil {
-        return errors.New("user with this email already exists")
-    }
+	if err != nil {
+		return err
+	}
+	if existingUser != nil {
+		return errors.New("user with this email already exists")
+	}
 
-    existingUser, err = ValByEmailOrUsername(db, user.Username)
-    if err != nil {
-        return err
-    }
-    if existingUser != nil {
-        return errors.New("user with this username already exists")
-    }
+	existingUser, err = ValByEmailOrUsername(db, user.Username)
+	if err != nil {
+		return err
+	}
+	if existingUser != nil {
+		return errors.New("user with this username already exists")
+	}
+
+	hashedPassword, err := HashPassword(user.Password)
+	if err != nil {
+		return err
+	}
 
 	insertUserSQL := `INSERT INTO users(email, username, password1) VALUES (?, ?, ?)`
 	statement, err := db.Prepare(insertUserSQL)
@@ -31,7 +36,7 @@ func InsertUser(db *sql.DB, user *User) error {
 	}
 	defer statement.Close()
 
-	result, err := statement.Exec(user.Email, user.Username, user.Password)
+	result, err := statement.Exec(user.Email, user.Username, hashedPassword)
 	if err != nil {
 		return err
 	}
@@ -49,15 +54,15 @@ func InsertUser(db *sql.DB, user *User) error {
 }
 
 func ValByEmailOrUsername(db *sql.DB, input string) (*User, error) {
-    user := &User{}
-    query := `SELECT user_id, email, username, password1 FROM users WHERE email = ? OR username = ?`
-    row := db.QueryRow(query, input, input)
-    err := row.Scan(&user.UserID, &user.Email, &user.Username, &user.Password)
-    if err != nil {
-        if err == sql.ErrNoRows {
-            return nil, nil // no user found
-        }
-        return nil, err
-    }
-    return user, nil
+	user := &User{}
+	query := `SELECT user_id, email, username, password1 FROM users WHERE email = ? OR username = ?`
+	row := db.QueryRow(query, input, input)
+	err := row.Scan(&user.UserID, &user.Email, &user.Username, &user.Password)
+	if err != nil {
+		if err == sql.ErrNoRows {
+			return nil, nil // no user found
+		}
+		return nil, err
+	}
+	return user, nil
 }

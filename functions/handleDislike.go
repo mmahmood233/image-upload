@@ -1,11 +1,11 @@
 package forum
 
 import (
+	"database/sql"
+	"encoding/json"
 	"log"
 	"net/http"
 	"strconv"
-	"encoding/json"
-	"database/sql"
 )
 
 // var database *sql.DB
@@ -25,11 +25,11 @@ func HandleDislikePost(w http.ResponseWriter, r *http.Request, db *sql.DB) {
 	}
 
 	user, err := GetUserByID(db, session.UserID)
-    if err != nil {
-        log.Printf("Error getting user info: %v", err)
-    } else {
-        log.Printf("User %s (ID: %d) disliked post %d", user.Username, session.UserID, postID)
-    }
+	if err != nil {
+		log.Printf("Error getting user info: %v", err)
+	} else {
+		log.Printf("User %s (ID: %d) disliked post %d", user.Username, session.UserID, postID)
+	}
 
 	// Check if the user has already disliked the post
 	var existingDislike bool
@@ -68,26 +68,23 @@ func HandleDislikePost(w http.ResponseWriter, r *http.Request, db *sql.DB) {
 		}
 	}
 	var dislikeCount int
-    err = db.QueryRow("SELECT COUNT(*) FROM post_dislikes WHERE post_id = ?", postID).Scan(&dislikeCount)
-    if err != nil {
-        http.Error(w, err.Error(), http.StatusInternalServerError)
-        return
-    }
+	err = db.QueryRow("SELECT COUNT(*) FROM post_dislikes WHERE post_id = ?", postID).Scan(&dislikeCount)
+	if err != nil {
+		http.Error(w, err.Error(), http.StatusInternalServerError)
+		return
+	}
 
 	// http.Redirect(w, r, "/registered", http.StatusSeeOther)
 
-
-    w.Header().Set("Content-Type", "application/json")
-    json.NewEncoder(w).Encode(map[string]interface{}{
-        "success": true,
-        "count":   dislikeCount,
-    })
+	w.Header().Set("Content-Type", "application/json")
+	json.NewEncoder(w).Encode(map[string]interface{}{
+		"success": true,
+		"count":   dislikeCount,
+	})
 
 	// Redirect or return a response
 	// http.Redirect(w, r, "/registered", http.StatusSeeOther)
 }
-
-
 
 func HandleDislikeComment(w http.ResponseWriter, r *http.Request, db *sql.DB) {
 	// Get the session and comment ID
@@ -104,11 +101,11 @@ func HandleDislikeComment(w http.ResponseWriter, r *http.Request, db *sql.DB) {
 	}
 
 	user, err := GetUserByID(db, session.UserID)
-    if err != nil {
-        log.Printf("Error getting user info: %v", err)
-    } else {
-        log.Printf("User %s (ID: %d) disliked comment %d", user.Username, session.UserID, commentID)
-    }
+	if err != nil {
+		log.Printf("Error getting user info: %v", err)
+	} else {
+		log.Printf("User %s (ID: %d) disliked comment %d", user.Username, session.UserID, commentID)
+	}
 
 	// Check if the user has already disliked the comment
 	var existingDislike bool
@@ -149,20 +146,19 @@ func HandleDislikeComment(w http.ResponseWriter, r *http.Request, db *sql.DB) {
 	}
 
 	var dislikeCount int
-    err = db.QueryRow("SELECT COUNT(*) FROM comment_dislikes WHERE comment_id = ?", commentID).Scan(&dislikeCount)
-    if err != nil {
-        http.Error(w, err.Error(), http.StatusInternalServerError)
-        return
-    }
+	err = db.QueryRow("SELECT COUNT(*) FROM comment_dislikes WHERE comment_id = ?", commentID).Scan(&dislikeCount)
+	if err != nil {
+		http.Error(w, err.Error(), http.StatusInternalServerError)
+		return
+	}
 
 	// http.Redirect(w, r, "/registered", http.StatusSeeOther)
 
-
-    w.Header().Set("Content-Type", "application/json")
-    json.NewEncoder(w).Encode(map[string]interface{}{
-        "success": true,
-        "count":   dislikeCount,
-    })
+	w.Header().Set("Content-Type", "application/json")
+	json.NewEncoder(w).Encode(map[string]interface{}{
+		"success": true,
+		"count":   dislikeCount,
+	})
 
 	// Redirect or return a response
 	// http.Redirect(w, r, "/registered", http.StatusSeeOther)

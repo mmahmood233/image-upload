@@ -1,67 +1,65 @@
 package forum
 
 import (
-    "database/sql"
-    "net/http"
-    "log"
-    "time"
+	"database/sql"
 	"html/template"
+	"log"
+	"net/http"
+	"time"
 )
 
 var session = make(map[string]*Session)
 
 func HandleLog(w http.ResponseWriter, r *http.Request, db *sql.DB) {
-    var errorMessage string
-    if r.Method == http.MethodPost {
-        identifier := r.FormValue("identifier")
-        password := r.FormValue("password2")
+	var errorMessage string
+	if r.Method == http.MethodPost {
+		identifier := r.FormValue("identifier")
+		password := r.FormValue("password2")
 
-        log.Printf("Received form data: user=%s, password=%s\n", identifier, password)
+		// Authenticate the user (e.g., check the email/username and password)
+		user, err := ValByEmailOrUsername(db, identifier)
+		if err != nil {
+			http.Error(w, err.Error(), http.StatusInternalServerError)
+			return
+		}
 
-        // Authenticate the user (e.g., check the email/username and password)
-        user, err := ValByEmailOrUsername(db, identifier)
-        if err != nil {
-            http.Error(w, err.Error(), http.StatusInternalServerError)
-            return
-        }
+		if user == nil || !CheckPassword(user.Password, password) {
+			errorMessage = "Invalid username/email or password"
+		} else {
+			// Create a new session for the user
+			sessionID := CreateSession(w, user.UserID, db)
 
-        if user == nil || user.Password != password {
-            errorMessage = "Invalid username/email or password"
-        } else {
-            // Create a new session for the user
-            sessionID := CreateSession(w, user.UserID, db)
+			// Store the user ID in the session
+			session[sessionID] = &Session{
+				UserID:    user.UserID,
+				ExpiresAt: time.Now().Add(time.Hour * 24),
+			}
 
-            // Store the user ID in the session
-            session[sessionID] = &Session{
-                UserID:    user.UserID,
-                ExpiresAt: time.Now().Add(time.Hour * 24),
-            }
+			// Redirect the user to the home page or another page
+			http.Redirect(w, r, "/main", http.StatusSeeOther)
+			return
+		}
+	}
 
-            // Redirect the user to the home page or another page
-            http.Redirect(w, r, "/main", http.StatusSeeOther)
-            return
-        }
-    } 
+	// Parse the HTML template file
+	tmpl, err := template.ParseFiles("temp/loginPage.html")
+	if err != nil {
+		HandleError(w, &Error{Err: 500, ErrStr: "Error 500 found"})
+		return
+	}
 
-    // Parse the HTML template file
-    tmpl, err := template.ParseFiles("temp/loginPage.html")
-    if err != nil {
-        HandleError(w, &Error{Err: 500, ErrStr: "Error 500 found"})
-        return
-    }
+	data := struct {
+		ErrorMessage string
+	}{
+		ErrorMessage: errorMessage,
+	}
 
-    data := struct {
-        ErrorMessage string
-    }{
-        ErrorMessage: errorMessage,
-    }
+	// Render the template with the data
+	tmpl.Execute(w, data)
 
-    // Render the template with the data
-    tmpl.Execute(w, data)
-
-    if r.Method != http.MethodPost {
-        http.Error(w, "Method not allowed", http.StatusMethodNotAllowed)
-    }
+	if r.Method != http.MethodPost {
+		http.Error(w, "Method not allowed", http.StatusMethodNotAllowed)
+	}
 }
 
 func Logout(w http.ResponseWriter, r *http.Request, db *sql.DB) {
@@ -117,11 +115,11 @@ func IsLoggedIn(r *http.Request, db *sql.DB) bool {
 }
 
 func GetUserByID(db *sql.DB, userID int) (*User, error) {
-    user := &User{}
-    query := `SELECT user_id, email, username FROM users WHERE user_id = ?`
-    err := db.QueryRow(query, userID).Scan(&user.UserID, &user.Email, &user.Username)
-    if err != nil {
-        return nil, err
-    }
-    return user, nil
+	user := &User{}
+	query := `SELECT user_id, email, username FROM users WHERE user_id = ?`
+	err := db.QueryRow(query, userID).Scan(&user.UserID, &user.Email, &user.Username)
+	if err != nil {
+		return nil, err
+	}
+	return user, nil
 }

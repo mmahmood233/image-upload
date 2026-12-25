@@ -1,12 +1,12 @@
 package forum
 
 import (
+	"database/sql"
+	"log"
 	"net/http"
 	"strconv"
 	"strings"
 	"time"
-	"log"
-	"database/sql"
 )
 
 // var database *sql.DB
@@ -17,14 +17,14 @@ func CreateComment(w http.ResponseWriter, r *http.Request, db *sql.DB) {
 		if err != nil {
 			http.Error(w, err.Error(), http.StatusInternalServerError)
 			return
-		} 
+		}
 
 		userID := session.UserID
 
-        comContent := strings.TrimSpace(r.FormValue("commentCont"))
+		comContent := strings.TrimSpace(r.FormValue("commentCont"))
 		if comContent == "" {
 			errorData := &Error{
-				Err:     400,
+				Err:    400,
 				ErrStr: "Comment content cannot be empty",
 			}
 			HandleError(w, errorData)
@@ -52,13 +52,13 @@ func CreateComment(w http.ResponseWriter, r *http.Request, db *sql.DB) {
 			return
 		}
 
-        // Log the comment information
-        user, err := GetUserByID(db, userID)
-        if err != nil {
-            log.Printf("Error getting user info: %v", err)
-        } else {
-            log.Printf("New comment added - User: %s (ID: %d), Post ID: %d, Content: %s", user.Username, userID, postIDInt, comContent)
-        }
+		// Log the comment information
+		user, err := GetUserByID(db, userID)
+		if err != nil {
+			log.Printf("Error getting user info: %v", err)
+		} else {
+			log.Printf("New comment added - User: %s (ID: %d), Post ID: %d, Content: %s", user.Username, userID, postIDInt, comContent)
+		}
 
 		http.Redirect(w, r, "/main", http.StatusSeeOther)
 		return
@@ -82,7 +82,7 @@ func InsertComment(comment *Comment, db *sql.DB) error {
 }
 
 func GetCommentsByPostID(postID int, db *sql.DB) ([]Comment, error) {
-    query := `
+	query := `
         SELECT c.comment_id, c.comment_content, c.comment_created_at, u.username,
                (SELECT COUNT(*) FROM comment_likes WHERE comment_id = c.comment_id) as like_count,
                (SELECT COUNT(*) FROM comment_dislikes WHERE comment_id = c.comment_id) as dislike_count
@@ -90,17 +90,17 @@ func GetCommentsByPostID(postID int, db *sql.DB) ([]Comment, error) {
         JOIN users u ON c.user_id = u.user_id
         WHERE c.post_id = ?
     `
-    rows, err := db.Query(query, postID)
-    if err != nil {
-        return nil, err
-    }
-    defer rows.Close()
+	rows, err := db.Query(query, postID)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
 
-    var comments []Comment
-    for rows.Next() {
-        var c Comment
+	var comments []Comment
+	for rows.Next() {
+		var c Comment
 
-        var createdAtStr string
+		var createdAtStr string
 		if err := rows.Scan(&c.CommentID, &c.CommentContent, &createdAtStr, &c.Username, &c.LikeCount, &c.DislikeCount); err != nil {
 			return nil, err
 		}
@@ -110,13 +110,12 @@ func GetCommentsByPostID(postID int, db *sql.DB) ([]Comment, error) {
 		}
 		c.CreatedAt = createdAt
 
+		comments = append(comments, c)
+	}
 
-        comments = append(comments, c)
-    }
+	if err := rows.Err(); err != nil {
+		return nil, err
+	}
 
-    if err := rows.Err(); err != nil {
-        return nil, err
-    }
-
-    return comments, nil
+	return comments, nil
 }

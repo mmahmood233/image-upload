@@ -12,20 +12,20 @@ type User struct {
 }
 
 type Post struct {
-    PostID      int
-    UserID      int
-    PostContent string
-    CreatedAt   time.Time
-    ImagePath   string
-    LikeCount   int
-    DislikeCount int
+	PostID       int
+	UserID       int
+	PostContent  string
+	CreatedAt    time.Time
+	ImagePath    string
+	LikeCount    int
+	DislikeCount int
 }
 
 type PostLike struct {
-	PostLikeID int  
-	UserID     int  
-	PostID     int  
-	IsLike     bool 
+	PostLikeID int
+	UserID     int
+	PostID     int
+	IsLike     bool
 }
 
 type PostDislike struct {
@@ -42,8 +42,8 @@ type Comment struct {
 	CommentContent string
 	CreatedAt      time.Time
 	Username       string
-	LikeCount   int
-    DislikeCount int
+	LikeCount      int
+	DislikeCount   int
 }
 
 type CommentLike struct {
@@ -73,11 +73,11 @@ type Session struct {
 }
 
 type Error struct {
-	Err int
+	Err    int
 	ErrStr string
 }
 
 type PostCategory struct {
-	PostID int
-	CategoryID  int
+	PostID     int
+	CategoryID int
 }
