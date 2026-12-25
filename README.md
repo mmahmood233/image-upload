@@ -2,6 +2,8 @@
 
 A Go and SQLite web forum where posts can include images. It extends [forum](https://github.com/mmahmood233/forum), my earlier project.
 
+![A post with an image](docs/screenshots/post.png)
+
 ## Features
 
 - Attach JPG, PNG or GIF images up to 20 MB to a post
